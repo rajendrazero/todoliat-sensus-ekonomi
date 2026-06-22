@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem To-Do List Keluarga</title>
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --secondary: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --background: #f8fafc;
+            --card-bg: #ffffff;
+            --text: #1e293b;
+            --border: #e2e8f0;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background-color: var(--background);
+            color: var(--text);
+            padding: 30px 15px;
+            line-height: 1.5;
+        }
+
+        .container {
+            max-width: 700px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            color: var(--primary);
+            margin-bottom: 25px;
+            font-size: 2rem;
+        }
+
+        .card {
+            background: var(--card-bg);
+            padding: 25px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);
+            margin-bottom: 25px;
+        }
+
+        .backup-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 25px;
+        }
+
+        .btn-backup, .btn-restore-wrapper {
+            padding: 10px;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            text-align: center;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.2s;
+        }
+
+        .btn-backup {
+            background-color: #f1f5f9;
+            color: #334155;
+            border: 1px solid var(--border);
+        }
+
+        .btn-backup:hover {
+            background-color: #e2e8f0;
+        }
+
+        .btn-restore-wrapper {
+            background-color: #e0e7ff;
+            color: var(--primary);
+            border: 1px solid #c7d2fe;
+            position: relative;
+        }
+
+        .btn-restore-wrapper:hover {
+            background-color: #c7d2fe;
+        }
+
+        .btn-restore-wrapper input[type="file"] {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            opacity: 0;
+            cursor: pointer;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        input[type="text"], input[type="number"], select, textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 0.95rem;
+            outline: none;
+            transition: all 0.2s;
+            background-color: #fff;
+            font-family: inherit;
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
+        }
+
+        .filter-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--card-bg);
+            padding: 15px 20px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            margin-bottom: 25px;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);
+        }
+
+        .filter-title {
+            font-weight: 700;
+            color: var(--text);
+        }
+
+        .select-filter {
+            width: auto;
+            min-width: 180px;
+            font-weight: 600;
+            border-color: var(--primary);
+        }
+
+        .photo-inputs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .file-input-container {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .kk-input-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .file-input-wrapper {
+            position: relative;
+            border: 2px dashed var(--border);
+            border-radius: 8px;
+            padding: 15px;
+            text-align: center;
+            cursor: pointer;
+            background: #fafafa;
+            transition: background 0.2s;
+        }
+
+        .file-input-wrapper:hover {
+            background: #f1f5f9;
+        }
+
+        .file-input-wrapper input[type="file"] {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            opacity: 0;
+            cursor: pointer;
+        }
+
+        .preview-box {
+            width: 100%;
+            height: 100px;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            object-fit: cover;
+            display: none;
+        }
+
+        .preview-gallery {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        .preview-gallery img {
+            width: 100%;
+            height: 70px;
+            object-fit: cover;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+        }
+
+        .btn-submit {
+            width: 100%;
+            background-color: var(--primary);
+            color: white;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+            margin-top: 5px;
+        }
+
+        .btn-submit:hover {
+            background-color: #4338ca;
+        }
+
+        .btn-cancel-edit {
+            width: 100%;
+            background-color: #cbd5e1;
+            color: #1e293b;
+            padding: 10px;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 8px;
+            display: none;
+            text-align: center;
+        }
+
+        .todo-item {
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+            position: relative;
+        }
+
+        .todo-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .status-badge {
+            padding: 4px 12px;
+            border-radius: 50px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+            text-transform: uppercase;
+        }
+
+        .status-belum {
+            background-color: #fef3c7;
+            color: #d97706;
+            border: 1px solid #fde68a;
+        }
+
+        .status-selesai {
+            background-color: #d1fae5;
+            color: #059669;
+            border: 1px solid #a7f3d0;
+        }
+
+        .todo-details p {
+            margin-bottom: 6px;
+            font-size: 0.95rem;
+        }
+
+        .todo-details strong {
+            color: #475569;
+        }
+
+        .todo-notes-box {
+            background-color: #f8fafc;
+            border-left: 4px solid #cbd5e1;
+            padding: 10px 12px;
+            border-radius: 4px;
+            margin-top: 10px;
+            font-size: 0.9rem;
+            color: #475569;
+        }
+
+        .photo-section-title {
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: #64748b;
+            margin-top: 15px;
+            margin-bottom: 5px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .todo-photos {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .todo-kk-photos {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+            gap: 12px;
+        }
+
+        .photo-card {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .photo-card img {
+            width: 100%;
+            height: 130px;
+            object-fit: cover;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+        }
+
+        .btn-download {
+            background-color: #f1f5f9;
+            color: #334155;
+            border: 1px solid var(--border);
+            padding: 6px;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-align: center;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+
+        .btn-download:hover {
+            background-color: #e2e8f0;
+            color: var(--primary);
+        }
+
+        .btn-edit {
+            background: none;
+            border: none;
+            color: var(--primary);
+            font-weight: 600;
+            font-size: 0.9rem;
+            cursor: pointer;
+        }
+
+        .btn-delete {
+            background: none;
+            border: none;
+            color: var(--danger);
+            font-weight: 600;
+            font-size: 0.9rem;
+            cursor: pointer;
+        }
+
+        .btn-delete:active, .btn-edit:active {
+            transform: scale(0.95);
+        }
+
+        @media (max-width: 500px) {
+            .form-row { grid-template-columns: 1fr; gap: 0; }
+            .filter-container { flex-direction: column; align-items: flex-start; gap: 10px; }
+            .select-filter { width: 100%; }
+            .photo-inputs, .kk-input-grid { grid-template-columns: 1fr; }
+            .backup-container { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>To-Do List Keluarga</h1>
+
+    <div class="backup-container">
+        <button class="btn-backup" onclick="exportData()">Cadangkan Data (Backup)</button>
+        <div class="btn-restore-wrapper">
+            Pulihkan Data (Restore)
+            <input type="file" id="restore-file" accept=".json" onchange="importData(this)">
+        </div>
+    </div>
+
+    <div class="card">
+        <form id="todo-form">
+            <input type="hidden" id="edit-id" value="">
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="sls">SLS</label>
+                    <input type="text" id="sls" placeholder="Contoh: RT 01" required>
+                </div>
+                <div class="form-group">
+                    <label for="subsls">Sub-SLS</label>
+                    <input type="text" id="subsls" placeholder="Contoh: RW 02" required>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="address">Alamat Rumah</label>
+                <input type="text" id="address" placeholder="Masukkan alamat lengkap..." required>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="family-count">Jumlah Anggota Keluarga</label>
+                    <input type="number" id="family-count" min="1" placeholder="Contoh: 4" required>
+                </div>
+                <div class="form-group">
+                    <label for="building-num">No. Urut Bangunan</label>
+                    <input type="number" id="building-num" min="1" placeholder="Memuat..." required>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Unggah 2 Foto Utama (Rumah/Keluarga) <span style="color:red">*</span></label>
+                <div class="photo-inputs">
+                    <div class="file-input-container">
+                        <div class="file-input-wrapper">
+                            <span id="label-img1">Foto 1</span>
+                            <input type="file" id="img1" accept="image/*" required>
+                        </div>
+                        <img id="preview-img1" class="preview-box" alt="Preview Foto 1">
+                    </div>
+                    <div class="file-input-container">
+                        <div class="file-input-wrapper">
+                            <span id="label-img2">Foto 2</span>
+                            <input type="file" id="img2" accept="image/*" required>
+                        </div>
+                        <img id="preview-img2" class="preview-box" alt="Preview Foto 2">
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-group" style="margin-top: 20px;">
+                <label>Unggah Foto KK (Opsional, Bisa Lebih dari 1)</label>
+                <div class="kk-input-grid">
+                    <div class="file-input-wrapper" style="border-color: var(--secondary);">
+                        <span id="label-kk-cam">Ambil Foto (Kamera)</span>
+                        <input type="file" id="img-kk-cam" accept="image/*" capture="environment">
+                    </div>
+                    <div class="file-input-wrapper" style="border-color: var(--primary);">
+                        <span id="label-kk-gal">Pilih Gambar (Galeri)</span>
+                        <input type="file" id="img-kk-gal" accept="image/*" multiple>
+                    </div>
+                </div>
+                <div id="preview-kk-gallery" class="preview-gallery"></div>
+            </div>
+
+            <div class="form-group" style="margin-top: 20px;">
+                <label for="notes">Catatan Tambahan (Opsional)</label>
+                <textarea id="notes" placeholder="Tambahkan keterangan pendukung di sini... (misal: rumah kosong, KK menumpang, dll.)"></textarea>
+            </div>
+
+            <button type="submit" id="btn-submit-text" class="btn-submit">Tambah Data</button>
+            <button type="button" id="btn-cancel" class="btn-cancel-edit" onclick="resetFormState()">Batal Edit</button>
+        </form>
+    </div>
+
+    <div class="filter-container">
+        <div class="filter-title">Saring Berdasarkan Status</div>
+        <select id="status-filter" class="select-filter" onchange="renderTodos()">
+            <option value="semua">Semua Data</option>
+            <option value="belum">Belum Progres</option>
+            <option value="selesai">Selesai</option>
+        </select>
+    </div>
+
+    <div id="todo-list"></div>
+</div>
+
+<script>
+    // Konfigurasi IndexedDB Global
+    const DB_NAME = 'FamilyTodoDB';
+    const DB_VERSION = 1;
+    const STORE_NAME = 'todos';
+    let db;
+
+    let temporaryKkPhotos = [];
+    let currentEditingPhoto1 = "";
+    let currentEditingPhoto2 = "";
+
+    // Inisialisasi IndexedDB saat aplikasi dijalankan
+    function initDB() {
+        return new Promise((resolve, reject) => {
+            const request = indexedDB.open(DB_NAME, DB_VERSION);
+
+            request.onerror = (event) => {
+                console.error("Gagal membuka IndexedDB:", event.target.error);
+                reject(event.target.error);
+            };
+
+            request.onsuccess = (event) => {
+                db = event.target.result;
+                resolve(db);
+            };
+
+            request.onupgradeneeded = (event) => {
+                const dbInstance = event.target.result;
+                if (!dbInstance.objectStoreNames.contains(STORE_NAME)) {
+                    dbInstance.createObjectStore(STORE_NAME, { keyPath: 'id' });
+                }
+            };
+        });
+    }
+
+    // Fungsi Pembantu Akses Data IndexedDB (CRUD)
+    function getAllTodosFromDB() {
+        return new Promise((resolve) => {
+            const transaction = db.transaction([STORE_NAME], 'readonly');
+            const store = transaction.objectStore(STORE_NAME);
+            const request = store.getAll();
+            request.onsuccess = () => resolve(request.result || []);
+            request.onerror = () => resolve([]);
+        });
+    }
+
+    function saveTodoToDB(todo) {
+        return new Promise((resolve, reject) => {
+            const transaction = db.transaction([STORE_NAME], 'readwrite');
+            const store = transaction.objectStore(STORE_NAME);
+            const request = store.put(todo);
+            request.onsuccess = () => resolve();
+            request.onerror = (e) => reject(e.target.error);
+        });
+    }
+
+    function deleteTodoFromDB(id) {
+        return new Promise((resolve) => {
+            const transaction = db.transaction([STORE_NAME], 'readwrite');
+            const store = transaction.objectStore(STORE_NAME);
+            const request = store.delete(id);
+            request.onsuccess = () => resolve();
+        });
+    }
+
+    // Fungsi Pengaman XSS Input Text
+    function escapeHTML(str) {
+        if (!str) return '';
+        return str.replace(/[&<>'"]/g, 
+            tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag] || tag)
+        );
+    }
+
+    // Fungsi Kompres Gambar otomatis (Max Width 800px)
+    function compressAndEncodeImage(file) {
+        return new Promise((resolve) => {
+            if (!file) resolve("");
+            let reader = new FileReader();
+            reader.onload = function(event) {
+                let img = new Image();
+                img.onload = function() {
+                    let canvas = document.createElement('canvas');
+                    let MAX_WIDTH = 800;
+                    let width = img.width;
+                    let height = img.height;
+
+                    if (width > MAX_WIDTH) {
+                        height *= MAX_WIDTH / width;
+                        width = MAX_WIDTH;
+                    }
+                    canvas.width = width;
+                    canvas.height = height;
+                    
+                    let ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, width, height);
+                    
+                    let dataUrl = canvas.toDataURL('image/jpeg', 0.7);
+                    resolve(dataUrl);
+                }
+                img.src = event.target.result;
+            }
+            reader.readAsDataURL(file);
+        });
+    }
+
+    async function updateBuildingPlaceholder() {
+        const inputBangunan = document.getElementById('building-num');
+        const currentTodos = await getAllTodosFromDB();
+        if (currentTodos.length === 0) {
+            inputBangunan.placeholder = "Mulai dari: 1";
+        } else {
+            const listNomor = currentTodos.map(t => parseInt(t.buildingNum) || 0);
+            const nomorTerbesar = Math.max(...listNomor);
+            inputBangunan.placeholder = `Rekomendasi berikutnya: ${nomorTerbesar + 1}`;
+        }
+    }
+
+    async function exportData() {
+        const currentTodos = await getAllTodosFromDB();
+        if (currentTodos.length === 0) {
+            alert("Belum ada data yang bisa dicadangkan.");
+            return;
+        }
+        const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(currentTodos));
+        const downloadAnchor = document.createElement('a');
+        const tgl = new Date().toISOString().slice(0,10);
+        downloadAnchor.setAttribute("href", dataStr);
+        downloadAnchor.setAttribute("download", `Backup_Data_Keluarga_${tgl}.json`);
+        document.body.appendChild(downloadAnchor);
+        downloadAnchor.click();
+        downloadAnchor.remove();
+    }
+
+    function importData(input) {
+        const file = input.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = async function(e) {
+            try {
+                const importedData = JSON.parse(e.target.result);
+                if (Array.isArray(importedData)) {
+                    if (confirm(`Apakah Anda yakin ingin memulihkan ${importedData.length} data ini?`)) {
+                        for (const item of importedData) {
+                            await saveTodoToDB(item);
+                        }
+                        renderTodos();
+                        alert("Data berhasil dipulihkan ke memori HP!");
+                    }
+                } else {
+                    alert("Format file cadangan rusak.");
+                }
+            } catch (err) {
+                alert("Gagal membaca file cadangan.");
+            }
+            input.value = "";
+        };
+        reader.readAsText(file);
+    }
+
+    document.getElementById('img1').addEventListener('change', async function(){
+        const file = this.files[0];
+        if (file) {
+            document.getElementById('label-img1').innerText = "Memproses...";
+            const compressedBase64 = await compressAndEncodeImage(file);
+            const pImg = document.getElementById('preview-img1');
+            pImg.src = compressedBase64;
+            pImg.style.display = "block";
+            document.getElementById('label-img1').innerText = "Terpilih";
+        }
+    });
+
+    document.getElementById('img2').addEventListener('change', async function(){
+        const file = this.files[0];
+        if (file) {
+            document.getElementById('label-img2').innerText = "Memproses...";
+            const compressedBase64 = await compressAndEncodeImage(file);
+            const pImg = document.getElementById('preview-img2');
+            pImg.src = compressedBase64;
+            pImg.style.display = "block";
+            document.getElementById('label-img2').innerText = "Terpilih";
+        }
+    });
+
+    function updateKkPreviewGallery() {
+        const gallery = document.getElementById('preview-kk-gallery');
+        gallery.innerHTML = "";
+        temporaryKkPhotos.forEach(src => {
+            const img = document.createElement('img');
+            img.src = src;
+            gallery.appendChild(img);
+        });
+    }
+
+    document.getElementById('img-kk-cam').addEventListener('change', async function(){
+        const file = this.files[0];
+        if (file) {
+            document.getElementById('label-kk-cam').innerText = "Memproses...";
+            const base64Str = await compressAndEncodeImage(file);
+            temporaryKkPhotos.push(base64Str);
+            document.getElementById('label-kk-cam').innerText = `Foto Terambil (${temporaryKkPhotos.length})`;
+            updateKkPreviewGallery();
+        }
+        this.value = ""; 
+    });
+
+    document.getElementById('img-kk-gal').addEventListener('change', async function(){
+        const files = this.files;
+        if (files.length > 0) {
+            document.getElementById('label-kk-gal').innerText = "Memproses...";
+            for (let i = 0; i < files.length; i++) {
+                const base64Str = await compressAndEncodeImage(files[i]);
+                temporaryKkPhotos.push(base64Str);
+            }
+            document.getElementById('label-kk-gal').innerText = `Terpilih (${temporaryKkPhotos.length})`;
+            updateKkPreviewGallery();
+        }
+        this.value = "";
+    });
+
+    function resetFormState() {
+        document.getElementById('todo-form').reset();
+        temporaryKkPhotos = [];
+        currentEditingPhoto1 = "";
+        currentEditingPhoto2 = "";
+        
+        document.getElementById('edit-id').value = "";
+        document.getElementById('btn-submit-text').innerText = "Tambah Data";
+        document.getElementById('btn-cancel').style.display = "none";
+        
+        document.getElementById('img1').required = true;
+        document.getElementById('img2').required = true;
+
+        document.getElementById('label-img1').innerText = "Foto 1";
+        document.getElementById('label-img2').innerText = "Foto 2";
+        document.getElementById('label-kk-cam').innerText = "Ambil Foto (Kamera)";
+        document.getElementById('label-kk-gal').innerText = "Pilih Gambar (Galeri)";
+        
+        document.getElementById('preview-img1').style.display = "none";
+        document.getElementById('preview-img2').style.display = "none";
+        document.getElementById('preview-kk-gallery').innerHTML = "";
+    }
+
+    document.getElementById('todo-form').addEventListener('submit', async function(e) {
+        e.preventDefault();
+
+        const editIdVal = document.getElementById('edit-id').value;
+        const editId = editIdVal ? Number(editIdVal) : null;
+
+        const sls = document.getElementById('sls').value;
+        const subsls = document.getElementById('subsls').value;
+        const address = document.getElementById('address').value;
+        const familyCount = document.getElementById('family-count').value;
+        const buildingNum = document.getElementById('building-num').value;
+        const notes = document.getElementById('notes').value;
+
+        const file1 = document.getElementById('img1').files[0];
+        const file2 = document.getElementById('img2').files[0];
+        
+        let photo1 = file1 ? await compressAndEncodeImage(file1) : currentEditingPhoto1;
+        let photo2 = file2 ? await compressAndEncodeImage(file2) : currentEditingPhoto2;
+
+        if (!editId && (!photo1 || !photo2)) {
+            alert("Harap pilih Foto 1 dan Foto 2 terlebih dahulu!");
+            return;
+        }
+
+        const dataId = editId ? editId : Date.now();
+        const dataStatus = editId ? (await getAllTodosFromDB()).find(t => t.id === editId).status : 'belum';
+
+        const todoData = {
+            id: dataId,
+            sls: sls,
+            subsls: subsls,
+            address: address,
+            familyCount: familyCount,
+            buildingNum: buildingNum,
+            photo1: photo1,
+            photo2: photo2,
+            kkPhotos: [...temporaryKkPhotos],
+            notes: notes,
+            status: dataStatus
+        };
+
+        try {
+            await saveTodoToDB(todoData);
+            renderTodos();
+            resetFormState();
+        } catch(error) {
+            alert("Gagal menyimpan ke memori internal device!");
+            console.error(error);
+        }
+    });
+
+    async function gantiStatus(id) {
+        const currentTodos = await getAllTodosFromDB();
+        const todo = currentTodos.find(t => t.id === id);
+        if(todo) {
+            todo.status = todo.status === 'belum' ? 'selesai' : 'belum';
+            await saveTodoToDB(todo);
+            renderTodos();
+        }
+    }
+
+    async function hapusTodo(id) {
+        if(confirm("Apakah Anda yakin ingin menghapus data ini?")) {
+            await deleteTodoFromDB(id);
+            renderTodos();
+            if (Number(document.getElementById('edit-id').value) === id) {
+                resetFormState();
+            }
+        }
+    }
+
+    async function editTodo(id) {
+        const currentTodos = await getAllTodosFromDB();
+        const todo = currentTodos.find(t => t.id === id);
+        if (!todo) return;
+
+        document.getElementById('edit-id').value = todo.id;
+        document.getElementById('sls').value = todo.sls;
+        document.getElementById('subsls').value = todo.subsls;
+        document.getElementById('address').value = todo.address;
+        document.getElementById('family-count').value = todo.familyCount;
+        document.getElementById('building-num').value = todo.buildingNum;
+        document.getElementById('notes').value = todo.notes || "";
+
+        currentEditingPhoto1 = todo.photo1;
+        currentEditingPhoto2 = todo.photo2;
+        temporaryKkPhotos = todo.kkPhotos ? [...todo.kkPhotos] : [];
+
+        if(todo.photo1){
+            const pImg1 = document.getElementById('preview-img1');
+            pImg1.src = todo.photo1; pImg1.style.display = "block";
+            document.getElementById('label-img1').innerText = "Ada Foto Lama";
+        }
+        if(todo.photo2){
+            const pImg2 = document.getElementById('preview-img2');
+            pImg2.src = todo.photo2; pImg2.style.display = "block";
+            document.getElementById('label-img2').innerText = "Ada Foto Lama";
+        }
+        
+        updateKkPreviewGallery();
+        document.getElementById('label-kk-cam').innerText = `Tambah/Ubah Foto (${temporaryKkPhotos.length})`;
+        document.getElementById('label-kk-gal').innerText = `Tambah/Ubah Galeri (${temporaryKkPhotos.length})`;
+
+        document.getElementById('img1').required = false;
+        document.getElementById('img2').required = false;
+
+        document.getElementById('btn-submit-text').innerText = "Perbarui Data";
+        document.getElementById('btn-cancel').style.display = "block";
+        
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    async function renderTodos() {
+        const listContainer = document.getElementById('todo-list');
+        listContainer.innerHTML = "";
+        
+        await updateBuildingPlaceholder();
+
+        const currentTodos = await getAllTodosFromDB();
+        const filterValue = document.getElementById('status-filter').value;
+
+        const filteredTodos = currentTodos.filter(todo => {
+            if (filterValue === 'semua') return true;
+            return todo.status === filterValue;
+        });
+
+        if(filteredTodos.length === 0) {
+            listContainer.innerHTML = "<p style='text-align:center; color:#64748b; padding: 10px 0;'>Tidak ada data list yang sesuai dengan filter ini.</p>";
+            return;
+        }
+
+        filteredTodos.forEach(todo => {
+            const item = document.createElement('div');
+            item.className = "todo-item";
+            
+            const badgeClass = todo.status === 'belum' ? 'status-belum' : 'status-selesai';
+            const badgeText = todo.status === 'belum' ? 'Belum Progres' : 'Selesai';
+
+            let kkSectionHTML = '';
+            if(todo.kkPhotos && todo.kkPhotos.length > 0) {
+                kkSectionHTML += `<div class="photo-section-title">Dokumen Kartu Keluarga (${todo.kkPhotos.length})</div>`;
+                kkSectionHTML += `<div class="todo-kk-photos">`;
+                todo.kkPhotos.forEach((kkSrc, index) => {
+                    kkSectionHTML += `
+                        <div class="photo-card">
+                            <img src="${kkSrc}" alt="Foto KK ${index+1}">
+                            <a href="${kkSrc}" download="KK_${index+1}_Bangunan_${todo.buildingNum}.png" class="btn-download">
+                                Unduh KK ${index+1}
+                            </a>
+                        </div>
+                    `;
+                });
+                kkSectionHTML += `</div>`;
+            }
+
+            let notesHTML = '';
+            if (todo.notes && todo.notes.trim() !== "") {
+                notesHTML = `
+                    <div class="todo-notes-box">
+                        <strong>Catatan:</strong> 
+                        <span>${escapeHTML(todo.notes).replace(/\n/g, '<br>')}</span>
+                    </div>
+                `;
+            }
+
+            item.innerHTML = `
+                <div class="todo-header">
+                    <span class="status-badge ${badgeClass}" onclick="gantiStatus(${todo.id})">${badgeText}</span>
+                    <div class="header-actions">
+                        <button class="btn-edit" onclick="editTodo(${todo.id})">Edit</button>
+                        <button class="btn-delete" onclick="hapusTodo(${todo.id})">Hapus</button>
+                    </div>
+                </div>
+                <div class="todo-details">
+                    <p><strong>SLS / Sub-SLS:</strong> ${escapeHTML(todo.sls)} / ${escapeHTML(todo.subsls)}</p>
+                    <p><strong>Alamat:</strong> ${escapeHTML(todo.address)}</p>
+                    <p><strong>Anggota Keluarga:</strong> ${escapeHTML(todo.familyCount)} Orang</p>
+                    <p><strong>No. Urut Bangunan:</strong> B-${escapeHTML(todo.buildingNum)}</p>
+                    ${notesHTML}
+                </div>
+                
+                <div class="photo-section-title">Foto Utama</div>
+                <div class="todo-photos">
+                    <div class="photo-card">
+                        <img src="${todo.photo1}" alt="Foto 1">
+                        <a href="${todo.photo1}" download="Foto1_Bangunan_${todo.buildingNum}.png" class="btn-download">
+                            Unduh Foto 1
+                        </a>
+                    </div>
+                    <div class="photo-card">
+                        <img src="${todo.photo2}" alt="Foto 2">
+                        <a href="${todo.photo2}" download="Foto2_Bangunan_${todo.buildingNum}.png" class="btn-download">
+                            Unduh Foto 2
+                        </a>
+                    </div>
+                </div>
+                
+                ${kkSectionHTML}
+            `;
+            listContainer.appendChild(item);
+        });
+    }
+
+    // Jalankan database saat aplikasi dibuka pertamakali
+    initDB().then(() => {
+        renderTodos();
+    });
+</script>
+
+</body>
+</html>
