@@ -393,18 +393,32 @@
       <div class="form-row">
         <div class="form-group">
           <label for="sls">SLS <span class="req">*</span></label>
-          <input type="text" id="sls" placeholder="Contoh: RT 01" required>
+          <select id="sls" required onchange="updateAddressOptions()">
+            <option value="">Pilih SLS</option>
+            <option value="0003">0003</option>
+            <option value="0002">0002</option>
+            <option value="0012">0012</option>
+          </select>
         </div>
         <div class="form-group">
           <label for="subsls">Sub-SLS <span class="req">*</span></label>
-          <input type="text" id="subsls" placeholder="Contoh: RW 02" required>
+          <select id="subsls" required>
+            <option value="">Pilih Sub-SLS</option>
+            <option value="00">00</option>
+            <option value="04">04</option>
+            <option value="05">05</option>
+          </select>
         </div>
       </div>
 
       <div class="form-group">
-        <label for="address">Alamat Rumah <span class="req">*</span></label>
-        <input type="text" id="address" placeholder="Masukkan alamat lengkap..." required>
+        <label for="address-select">Alamat / Jalan <span class="req">*</span></label>
+        <select id="address-select" required onchange="syncAddressHidden()">
+          <option value="">Pilih SLS dahulu</option>
+        </select>
+        <input type="text" id="address-manual" placeholder="Ketik alamat lengkap secara manual..." style="display:none; margin-top:8px;" oninput="syncAddressHidden()">
       </div>
+      <input type="hidden" id="address">
 
       <div class="form-row">
         <div class="form-group">
@@ -493,6 +507,15 @@ let db;
 let temporaryKkPhotos = [];
 let currentEditingPhoto1 = "";
 let currentEditingPhoto2 = "";
+
+/* ====================== PILIHAN SLS -> ALAMAT ======================
+   Sesuaikan daftar ini kapan saja jika ada jalan/apartemen baru. */
+const ADDRESS_OPTIONS = {
+  "0003": ["Tentram", "Iming", "Ramai", "Kapt Jumhana"],
+  "0002": ["Jl Akik", "Jl Kapt Jumhana", "Jl Sutrisno", "Jl. (nama menyusul, ganti nanti)"],
+  "0012": ["Apartemen Centralland Tower Barcelona"]
+};
+const LAINNYA_VALUE = "__lainnya__";
 
 function initDB(){
   return new Promise((resolve, reject) => {
@@ -599,50 +622,59 @@ async function updateStats(){
   document.getElementById('stat-belum').innerText = all.length - selesai;
 }
 
-/* ====================== BACKUP / RESTORE ====================== */
+/* ====================== SLS -> ALAMAT DINAMIS ====================== */
 
-async function exportData(){
-  const currentTodos = await getAllTodosFromDB();
-  if (currentTodos.length === 0){
-    tampilkanToast("Belum ada data yang bisa dicadangkan.");
+function updateAddressOptions(){
+  const sls = document.getElementById('sls').value;
+  const addrSelect = document.getElementById('address-select');
+  const manualInput = document.getElementById('address-manual');
+
+  addrSelect.innerHTML = "";
+  manualInput.style.display = "none";
+  manualInput.value = "";
+  manualInput.required = false;
+
+  if (!sls){
+    addrSelect.innerHTML = '<option value="">Pilih SLS dahulu</option>';
+    document.getElementById('address').value = "";
     return;
   }
-  const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(currentTodos));
-  const anchor = document.createElement('a');
-  const tgl = new Date().toISOString().slice(0,10);
-  anchor.setAttribute("href", dataStr);
-  anchor.setAttribute("download", `Backup_Data_Keluarga_${tgl}.json`);
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
-  tampilkanToast("Backup berhasil diunduh.");
+
+  const daftarAlamat = ADDRESS_OPTIONS[sls] || [];
+  addrSelect.innerHTML = '<option value="">Pilih Alamat</option>';
+  daftarAlamat.forEach(alamat => {
+    const opt = document.createElement('option');
+    opt.value = alamat;
+    opt.textContent = alamat;
+    addrSelect.appendChild(opt);
+  });
+  const optLainnya = document.createElement('option');
+  optLainnya.value = LAINNYA_VALUE;
+  optLainnya.textContent = "Lainnya (ketik manual)";
+  addrSelect.appendChild(optLainnya);
+
+  syncAddressHidden();
 }
 
-function importData(input){
-  const file = input.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = async function(e){
-    try {
-      const importedData = JSON.parse(e.target.result);
-      if (Array.isArray(importedData)){
-        if (confirm(`Apakah Anda yakin ingin memulihkan ${importedData.length} data ini? Data dengan ID sama akan tertimpa.`)){
-          for (const item of importedData){
-            await saveTodoToDB(item);
-          }
-          await renderTodos();
-          tampilkanToast("Data berhasil dipulihkan ke memori HP ini.");
-        }
-      } else {
-        alert("Format file cadangan tidak dikenali.");
-      }
-    } catch (err){
-      alert("Gagal membaca file cadangan. Pastikan file masih dalam format asli (.json).");
-    }
-    input.value = "";
-  };
-  reader.readAsText(file);
+function syncAddressHidden(){
+  const addrSelect = document.getElementById('address-select');
+  const manualInput = document.getElementById('address-manual');
+  const hidden = document.getElementById('address');
+
+  if (addrSelect.value === LAINNYA_VALUE){
+    manualInput.style.display = "block";
+    manualInput.required = true;
+    hidden.value = manualInput.value.trim();
+  } else {
+    manualInput.style.display = "none";
+    manualInput.required = false;
+    hidden.value = addrSelect.value;
+  }
 }
+
+document.getElementById('sls').addEventListener('change', updateAddressOptions);
+document.getElementById('address-select').addEventListener('change', syncAddressHidden);
+document.getElementById('address-manual').addEventListener('input', syncAddressHidden);
 
 /* ====================== UPLOAD FOTO UTAMA ====================== */
 
@@ -763,6 +795,10 @@ function resetFormState(){
   document.getElementById('preview-img2').style.display = "none";
   document.getElementById('preview-kk-gallery').innerHTML = "";
 
+  document.getElementById('sls').value = "";
+  document.getElementById('subsls').value = "";
+  updateAddressOptions();
+
   updateBuildingPlaceholder();
 }
 
@@ -782,10 +818,22 @@ document.getElementById('todo-form').addEventListener('submit', async function(e
 
     const sls = document.getElementById('sls').value;
     const subsls = document.getElementById('subsls').value;
-    const address = document.getElementById('address').value;
+
+    syncAddressHidden();
+    const address = document.getElementById('address').value.trim();
+
     const familyCount = document.getElementById('family-count').value;
     const buildingNum = document.getElementById('building-num').value;
     const notes = document.getElementById('notes').value;
+
+    if (!sls || !subsls){
+      alert("Harap pilih SLS dan Sub-SLS terlebih dahulu!");
+      return;
+    }
+    if (!address){
+      alert("Harap pilih alamat, atau ketik alamat manual jika memilih 'Lainnya'!");
+      return;
+    }
 
     const file1 = document.getElementById('img1').files[0];
     const file2 = document.getElementById('img2').files[0];
@@ -857,7 +905,19 @@ async function editTodo(id){
   document.getElementById('edit-id').value = todo.id;
   document.getElementById('sls').value = todo.sls;
   document.getElementById('subsls').value = todo.subsls;
-  document.getElementById('address').value = todo.address;
+
+  updateAddressOptions();
+  const addrSelect = document.getElementById('address-select');
+  const manualInput = document.getElementById('address-manual');
+  const cocok = Array.from(addrSelect.options).some(o => o.value === todo.address);
+  if (cocok){
+    addrSelect.value = todo.address;
+  } else {
+    addrSelect.value = LAINNYA_VALUE;
+    manualInput.value = todo.address;
+  }
+  syncAddressHidden();
+
   document.getElementById('family-count').value = todo.familyCount;
   document.getElementById('building-num').value = todo.buildingNum;
   document.getElementById('notes').value = todo.notes || "";
@@ -989,6 +1049,7 @@ function tampilkanToast(msg){
 
 /* ====================== INIT ====================== */
 initDB().then(() => {
+  updateAddressOptions();
   renderTodos();
 }).catch(() => {
   alert("Tidak bisa membuka penyimpanan internal di perangkat ini. Pastikan menggunakan browser/WebView modern (Chrome/WebView terbaru) dan tidak dalam mode penyamaran.");
