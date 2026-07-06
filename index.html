@@ -841,7 +841,7 @@ document.getElementById('todo-form').addEventListener('submit', async function(e
     const photo1 = file1 ? await compressAndEncodeImage(file1) : currentEditingPhoto1;
     const photo2 = file2 ? await compressAndEncodeImage(file2) : currentEditingPhoto2;
 
-    if (!editId && (!photo1 || !photo2)){
+    if (!editId && (!photo1)){
       alert("Harap pilih Foto 1 dan Foto 2 terlebih dahulu!");
       return;
     }
