@@ -562,7 +562,7 @@ function deleteTodoFromDB(id){
   });
 }
 
-/* ====================== BACKUP / RESTORE DATA ====================== */
+/* ====================== BACKUP / RESTORE DATA ===============*/
 async function exportData() {
   try {
     const data = await getAllTodosFromDB();
@@ -571,14 +571,26 @@ async function exportData() {
       return;
     }
     const jsonString = JSON.stringify(data, null, 2);
-    // Menggunakan fungsi downloadImage yang berbasis Blob agar kompatibel di HP
     const base64Data = "data:application/json;base64," + btoa(unescape(encodeURIComponent(jsonString)));
-    downloadImage(base64Data, `BACKUP_DATA_LAPANGAN_${Date.now()}.json`);
+    
+    // FORMAT NAMA FILE BARU (LEBIH SINGKAT & RAPI)
+    const sekarang = new Date();
+    const tanggal = String(sekarang.getDate()).padStart(2, '0');
+    const bulan = String(sekarang.getMonth() + 1).padStart(2, '0'); // Bulan dimulai dari 0
+    const tahun = sekarang.getFullYear();
+    const jam = String(sekarang.getHours()).padStart(2, '0');
+    const menit = String(sekarang.getMinutes()).padStart(2, '0');
+    
+    const namaFileSingkat = `Backup_Lap_${tanggal}${bulan}${tahun}_${jam}${menit}.json`;
+    // Hasilnya akan seperti: Backup_Lap_07072026_1533.json
+
+    downloadImage(base64Data, namaFileSingkat);
     tampilkanToast("Berkas cadangan berhasil diunduh.");
   } catch (err) {
     alert("Gagal mencadangkan data: " + err.message);
   }
 }
+
 
 function importData(input) {
   const file = input.files[0];
